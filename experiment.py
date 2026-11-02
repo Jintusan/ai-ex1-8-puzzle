@@ -4,18 +4,19 @@
 # measures expanded nodes and run time, and prints statistics.
 # ============================================================
 
-import csv
-import random
-import statistics
-import time
+import csv          # to write the results into a CSV file
+import random       # random numbers (for the seed)
+import statistics   # mean and standard deviation
+import time         # to measure the run time
 
-from state import random_state
-from heuristics import hamming, manhattan
-from astar import astar
+from state import random_state               # creates random solvable puzzles
+from heuristics import hamming, manhattan    # the two heuristics
+from astar import astar                      # the search algorithm
 
 N_RUNS = 100        # number of random start states
 SEED = 42           # fixed seed -> the same 100 puzzles every time
 
+# List of (name, function) pairs, so we can loop over both heuristics
 HEURISTICS = [("Hamming", hamming), ("Manhattan", manhattan)]
 
 
@@ -30,23 +31,24 @@ def run_experiment(n_runs, seed):
     Cost:     n_runs x 2 calls of astar() - this is where almost all
               of the run time is spent
     """
-    random.seed(seed)
+    random.seed(seed)                                  # makes the "random" puzzles repeatable
     starts = [random_state() for _ in range(n_runs)]   # same puzzles for both heuristics
 
+    # One empty result list per measurement and heuristic
     results = {name: {"expanded": [], "time": [], "moves": []} for name, _ in HEURISTICS}
 
-    for i, start in enumerate(starts, 1):
-        for name, h in HEURISTICS:
-            t0 = time.perf_counter()
-            path, expanded = astar(start, h)
-            duration = time.perf_counter() - t0
+    for i, start in enumerate(starts, 1):              # i counts from 1 (for the progress output)
+        for name, h in HEURISTICS:                     # solve with Hamming, then Manhattan
+            t0 = time.perf_counter()                   # start the stopwatch
+            path, expanded = astar(start, h)           # solve the puzzle
+            duration = time.perf_counter() - t0        # stop the stopwatch -> seconds
 
-            results[name]["expanded"].append(expanded)
-            results[name]["time"].append(duration)
-            results[name]["moves"].append(len(path) - 1)
+            results[name]["expanded"].append(expanded)     # store expanded nodes
+            results[name]["time"].append(duration)         # store run time
+            results[name]["moves"].append(len(path) - 1)   # store solution length
 
         print(f"Puzzle {i}/{n_runs} done")   # progress
-    return results
+    return results                           # all measurements
 
 
 def print_table(results):
@@ -57,14 +59,16 @@ def print_table(results):
               and run time for every heuristic and prints them.
     Cost:     O(n_runs) per heuristic
     """
+    # Table header; <10 = left-aligned 10 wide, >15 = right-aligned 15 wide
     print("\n{:<10} {:>15} {:>15} {:>12} {:>12} {:>10}".format(
         "Heuristic", "Nodes mean", "Nodes std", "Time mean", "Time std", "Moves"))
-    for name, r in results.items():
+    for name, r in results.items():              # one table row per heuristic
+        # .1f = 1 decimal place, .4f = 4 decimal places
         print("{:<10} {:>15.1f} {:>15.1f} {:>11.4f}s {:>11.4f}s {:>10.1f}".format(
-            name,
-            statistics.mean(r["expanded"]), statistics.stdev(r["expanded"]),
-            statistics.mean(r["time"]), statistics.stdev(r["time"]),
-            statistics.mean(r["moves"])))
+            name,                                                          # heuristic name
+            statistics.mean(r["expanded"]), statistics.stdev(r["expanded"]),   # nodes: mean, std
+            statistics.mean(r["time"]), statistics.stdev(r["time"]),           # time: mean, std
+            statistics.mean(r["moves"])))                                      # average solution length
 
 
 def save_csv(results, filename):
@@ -76,21 +80,23 @@ def save_csv(results, filename):
               used later for the documentation (e.g. in Excel).
     Cost:     O(n_runs) per heuristic - one line per measurement
     """
-    with open(filename, "w", newline="") as f:
-        writer = csv.writer(f)
-        writer.writerow(["run", "heuristic", "expanded", "time_s", "moves"])
-        for name, r in results.items():
-            for i in range(len(r["expanded"])):
+    with open(filename, "w", newline="") as f:                     # open file for writing
+        writer = csv.writer(f)                                     # helper that writes CSV lines
+        writer.writerow(["run", "heuristic", "expanded", "time_s", "moves"])   # header line
+        for name, r in results.items():                            # for each heuristic ...
+            for i in range(len(r["expanded"])):                    # ... and each run
+                # one line: run number, heuristic, nodes, time, moves
                 writer.writerow([i + 1, name, r["expanded"][i], r["time"][i], r["moves"][i]])
 
 
+# Start of the program (only when this file is run directly)
 if __name__ == "__main__":
-    results = run_experiment(N_RUNS, SEED)
+    results = run_experiment(N_RUNS, SEED)       # run all 100 x 2 searches
 
     # Check: both heuristics are admissible, so both must find equally short solutions
-    same = results["Hamming"]["moves"] == results["Manhattan"]["moves"]
+    same = results["Hamming"]["moves"] == results["Manhattan"]["moves"]   # compare both lists
     print("\nBoth heuristics found solutions of the same length:", same)
 
-    print_table(results)
-    save_csv(results, "results.csv")
-    print("\nAll single results saved to results.csv")
+    print_table(results)                         # print the statistics table
+    save_csv(results, "results.csv")             # save all single results
+    print("\nAll single results saved to results.csv")   # tell the user where the file is

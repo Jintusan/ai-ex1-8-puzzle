@@ -5,7 +5,7 @@
 # and never overestimate it (admissible).
 # ============================================================
 
-from state import GOAL
+from state import GOAL   # the goal state, defined in state.py
 
 # Goal position of every tile, e.g. GOAL_POSITION[7] = 7
 # (calculated once, so we don't have to search the goal every time)
@@ -19,11 +19,11 @@ def hamming(state):
     Function: Heuristic h1 (misplaced tiles). The empty field is not counted.
     Cost:     O(1) - one comparison for each of the 9 fields
     """
-    count = 0
-    for i in range(9):
-        if state[i] != 0 and state[i] != GOAL[i]:
-            count += 1
-    return count
+    count = 0                                       # number of wrong tiles
+    for i in range(9):                              # go through all 9 fields
+        if state[i] != 0 and state[i] != GOAL[i]:   # real tile and in the wrong place?
+            count += 1                              # -> count it
+    return count                                    # every wrong tile needs >= 1 move
 
 
 def manhattan(state):
@@ -35,37 +35,38 @@ def manhattan(state):
     Cost:     O(1) - 9 fields, but a bit more work per field than hamming()
               (divmod, dictionary lookup, two abs())
     """
-    total = 0
-    for i, tile in enumerate(state):
+    total = 0                                          # sum of all distances
+    for i, tile in enumerate(state):                   # i = position, tile = number on it
         if tile == 0:
             continue                                   # skip the empty field
         row, col = divmod(i, 3)                        # current position
         goal_row, goal_col = divmod(GOAL_POSITION[tile], 3)   # goal position
-        total += abs(row - goal_row) + abs(col - goal_col)
-    return total
+        total += abs(row - goal_row) + abs(col - goal_col)    # steps up/down + left/right
+    return total                                       # minimum moves if tiles could overlap
 
 
 # ------------------------------------------------------------
 # Tests: only run when this file is started directly
 # ------------------------------------------------------------
 if __name__ == "__main__":
-    from state import random_state, successors
+    from state import random_state, successors   # helpers only needed for the tests
 
-    start = (7, 2, 4, 5, 0, 6, 8, 3, 1)
+    start = (7, 2, 4, 5, 0, 6, 8, 3, 1)          # example start state from the slides
     print("Start state from the slides: hamming =", hamming(start),
-          ", manhattan =", manhattan(start))
+          ", manhattan =", manhattan(start))     # both values for the start state
 
     print("Goal state: hamming =", hamming(GOAL),
-          ", manhattan =", manhattan(GOAL))
+          ", manhattan =", manhattan(GOAL))      # must both be 0 at the goal
 
     one_move = successors(GOAL)[0]   # one move away from the goal
     print("One move from the goal: hamming =", hamming(one_move),
-          ", manhattan =", manhattan(one_move))
+          ", manhattan =", manhattan(one_move))  # must both be 1
 
     # Manhattan should always be >= Hamming
-    ok = True
-    for _ in range(1000):
-        s = random_state()
-        if manhattan(s) < hamming(s):
-            ok = False
-    print("Manhattan >= Hamming for 1000 random states:", ok)
+    # (a wrong tile is always at least 1 step away)
+    ok = True                                    # stays True if no counterexample is found
+    for _ in range(1000):                        # test 1000 random states
+        s = random_state()                       # new random puzzle
+        if manhattan(s) < hamming(s):            # this should never happen
+            ok = False                           # -> mark the test as failed
+    print("Manhattan >= Hamming for 1000 random states:", ok)   # print the result
